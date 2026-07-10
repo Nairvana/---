@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>华电云盘客户端</title>
+    <link rel="stylesheet" href="./src/style.css">
+    <style>
+        /* ===== 全局 ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #1a1a2e;
+            height: 100vh;
+            overflow: hidden;
+            color: #e0e0e0;
+        }
+
+        /* ===== 登录 ===== */
+        #settings {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        #settings .login-box {
+            background: #2d2d3d;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            width: 450px;
+            border: 1px solid #444;
+        }
+        #settings h2 { text-align:center; color:#e0e0e0; margin-bottom:30px; }
+        #settings input {
+            width:100%; padding:12px; margin-bottom:15px;
+            border:1px solid #555; border-radius:6px;
+            background:#3d3d4d; color:#e0e0e0; font-size:14px;
+        }
+        #settings input::placeholder { color:#888; }
+        #settings button {
+            width:100%; padding:12px;
+            background:#667eea; color:#fff; border:none; border-radius:6px;
+            font-size:16px; cursor:pointer; transition:background .3s;
+        }
+        #settings button:hover { background:#5568d3; }
+        #credentialStatus { margin-top:15px; text-align:center; font-size:14px; min-height:20px; color:#ccc; }
+
+        /* ===== 主应用 ===== */
+        #mainApp {
+            display: none;
+            height: 100vh;
+            flex-direction: column;
+            background: #1a1a2e;
+        }
+        .app-body {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* ===== 侧边栏 ===== */
+        #sidebar {
+            width: 60px;
+            background: #1e1e2f;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+            border-right: 1px solid #333;
+            flex-shrink: 0;
+            z-index: 2;
+        }
+        .sidebar-btn {
+            background: none;
+            border: none;
+            color: #aaa;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 4px 0;
+            transition: background 0.2s, color 0.2s;
+            font-size: 20px;
+        }
+        .sidebar-btn:hover { background:#2a2a3a; color:#fff; }
+        .sidebar-btn.active { background:#2a2a4a; color:#007bff; }
+        .sidebar-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .sidebar-divider {
+            width: 30px;
+            height: 1px;
+            background: #333;
+            margin: 6px 0;
+        }
+
+        /* ===== 排除面板 ===== */
+        #excludePanel {
+            display: none;
+            width: 220px;
+            background: #1e1e2f;
+            border-right: 1px solid #333;
+            padding: 12px 16px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+        #excludePanel.visible {
+            display: block;
+        }
+
+        /* ===== 内容区 ===== */
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #1a1a2e;
+        }
+
+        /* ===== 凭证栏 ===== */
+        #credentialBar {
+            background: #1e1e2f;
+            border-bottom: 1px solid #333;
+        }
+        #credentialBarHeader {
+            padding: 6px 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #aaa;
+        }
+        #credentialBarHeader:hover { background:#2a2a3a; }
+        #credentialToggleIcon { font-size:12px; }
+        #credentialBarContent {
+            padding: 12px 16px;
+            display: none;
+            background: #16162a;
+            border-top: 1px solid #333;
+        }
+        #credentialBarContent.expanded { display:block; }
+        #credentialBarContent input {
+            width:260px; padding:6px 10px; margin-right:10px; margin-bottom:8px;
+            border:1px solid #444; border-radius:4px; background:#2d2d3d; color:#e0e0e0; font-size:13px;
+        }
+        #credentialBarContent input::placeholder { color:#666; }
+        #credentialBarContent button {
+            padding:6px 14px; font-size:13px; border:none; border-radius:4px; cursor:pointer;
+        }
+        #updateCredentialBtn { background:#007bff; color:#fff; }
+        #updateCredentialBtn:hover { background:#0056b3; }
+        #refreshTokenBtn { background:#28a745; color:#fff; margin-left:8px; }
+        #refreshTokenBtn:hover { background:#218838; }
+        #updateCredentialStatus { margin-top:6px; font-size:13px; color:#ccc; }
+
+        /* ===== 地址栏 ===== */
+        .address-bar {
+            padding: 6px 16px;
+            border-bottom: 1px solid #333;
+            display: flex;
+            align-items: center;
+            background: #1e1e2f;
+            flex-shrink: 0;
+        }
+        #breadcrumb { font-size:13px; color:#aaa; }
+        .breadcrumb-item { cursor:pointer; color:#5a8dee; text-decoration:underline; }
+        .breadcrumb-item:hover { color:#7aa9ff; }
+        .breadcrumb-current { color:#e0e0e0; font-weight:bold; }
+
+        /* ===== 文件列表 ===== */
+        .file-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 ;
+        }
+        .file-list-header {
+            display: grid;
+            grid-template-columns: 40px 2fr 120px 180px 100px;
+            background: #1e1e2f;
+            border-bottom: 1px solid #333;
+            padding: 8px 16px;  /* ← 与地址栏左右内边距一致 */
+            font-weight: 600;
+            color: #888;
+            font-size: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        .file-item {
+            display: grid;
+            grid-template-columns: 40px 2fr 120px 180px 100px;
+            padding: 10px 16px;  /* ← 与表头内边距一致 */
+            border-bottom: 1px solid #2a2a3a;
+            cursor: pointer;
+            align-items: center;
+            font-size: 14px;
+            transition: background 0.15s;
+            color: #d0d0d0;
+        }
+        .file-item:hover { background:#2a2a3a; }
+        .file-item.selected { background:#2a2a4a; border-left:3px solid #007bff; margin-left:-16px; padding-left:13px; }
+        .file-icon { font-size:18px; text-align:center; }
+        .file-name { color:#e0e0e0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .file-size { color:#888; font-size:13px; }
+        .file-time { color:#666; font-size:13px; }
+        .file-actions {
+            display: flex;
+            gap: 5px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .file-item:hover .file-actions { opacity:1; }
+        .file-actions button {
+            padding:4px 8px; font-size:12px; border:1px solid #444; border-radius:3px;
+            background:#2d2d3d; color:#ccc; cursor:pointer;
+        }
+        .file-actions button:hover { background:#3d3d4d; }
+
+        /* ===== 传输面板 ===== */
+        .transfer-panel {
+            background: #1e1e2f;
+            border-top: 1px solid #333;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .transfer-panel.collapsed {
+            height: 36px;
+            overflow: hidden;
+        }
+        .transfer-panel.expanded {
+            height: auto;
+            max-height: 50vh;
+            overflow: hidden;
+        }
+        .transfer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 16px;
+            background: #1e1e2f;
+            border-bottom: 1px solid #333;
+            cursor: pointer;
+            color: #aaa;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+        .transfer-header:hover { background:#2a2a3a; }
+        .transfer-content {
+            padding: 8px 16px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .transfer-item {
+            display: flex;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #2a2a3a;
+            font-size: 13px;
+            color: #ccc;
+        }
+        .transfer-info { flex:1; }
+        .transfer-name { margin-bottom:2px; }
+        .transfer-progress { height:3px; background:#333; border-radius:2px; overflow:hidden; }
+        .transfer-progress-bar { height:100%; background:#667eea; border-radius:2px; transition:width .3s; }
+        .transfer-status { font-size:12px; color:#888; margin-left:15px; min-width:60px; text-align:right; }
+
+        /* ===== 状态栏 ===== */
+        .status-bar {
+            background: #16162a;
+            border-top: 1px solid #333;
+            padding: 4px 16px;
+            font-size: 12px;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        /* ===== 空状态 & 加载 ===== */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #666;
+        }
+        .empty-state-icon { font-size:48px; margin-bottom:15px; }
+        .loading { text-align:center; padding:40px; color:#666; }
+
+        /* ===== 同步面板 Modal ===== */
+        #syncPanel {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            max-width: 92%;
+            background: #2d2d3d;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            z-index: 999;
+            padding: 24px;
+            border: 1px solid #444;
+            color: #e0e0e0;
+        }
+        #syncPanel .panel-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+        #syncPanel .panel-header h3 { margin:0; font-size:18px; }
+        #closeSyncPanel { background:none; border:none; color:#888; font-size:24px; cursor:pointer; line-height:1; }
+        #closeSyncPanel:hover { color:#fff; }
+        .sync-config-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+        .sync-config-row label { min-width:80px; color:#aaa; font-size:14px; }
+        .sync-config-row input, .sync-config-row select {
+            flex:1; padding:6px 10px; background:#3d3d4d; border:1px solid #555; border-radius:4px;
+            color:#e0e0e0; font-size:13px;
+        }
+        .sync-config-row input::placeholder { color:#666; }
+        .sync-config-row select option { background:#2d2d3d; }
+        .sync-config-row button { padding:6px 14px; background:#007bff; border:none; border-radius:4px; color:#fff; cursor:pointer; font-size:13px; }
+        .sync-config-row button:hover { background:#0056b3; }
+        .sync-actions { display:flex; gap:10px; margin:12px 0; }
+        .sync-actions button { padding:8px 20px; border:none; border-radius:4px; cursor:pointer; font-size:14px; }
+        .sync-actions .primary { background:#007bff; color:#fff; }
+        .sync-actions .primary:hover { background:#0056b3; }
+        .sync-actions .danger { background:#dc3545; color:#fff; }
+        .sync-actions .danger:hover { background:#a71d2a; }
+
+        #syncOverlay { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:998; }
+
+        /* ===== 右键菜单 ===== */
+        .context-menu {
+            position:fixed; background:#2d2d3d; border-radius:8px; padding:6px 0; min-width:160px;
+            box-shadow:0 4px 20px rgba(0,0,0,0.5); z-index:9999; border:1px solid #444;
+        }
+        .context-menu-item { padding:8px 20px; color:#e0e0e0; cursor:pointer; font-size:14px; transition:background .15s; }
+        .context-menu-item:hover { background:#3d3d4d; }
+        .context-menu-item.danger:hover { background:#5a1a1a; color:#ff6b6b; }
+        .context-menu-divider { height:1px; background:#444; margin:4px 12px; }
+
+        /* ===== Toast ===== */
+        .toast {
+            position:fixed; bottom:30px; right:30px; padding:12px 24px; border-radius:8px;
+            color:#fff; z-index:10001; background:#28a745;
+            box-shadow:0 4px 12px rgba(0,0,0,0.3); animation:slideIn .3s ease;
+        }
+        .toast-error { background:#dc3545; }
+        .toast-warning { background:#ffc107; color:#333; }
+        .toast-info { background:#17a2b8; }
+        @keyframes slideIn { from { transform:translateX(100px); opacity:0; } to { transform:translateX(0); opacity:1; } }
+    </style>
+</head>
+<body>
+    <!-- 登录 -->
+    <div id="settings">
+        <div class="login-box">
+            <h2>华电云盘客户端</h2>
+            <input id="credentialInput" type="text" placeholder="Bearer Token">
+            <input id="refreshTokenInput" type="text" placeholder="Refresh Token（可选）">
+            <button id="saveCredentialBtn">登录</button>
+            <div id="credentialStatus"></div>
+        </div>
+    </div>
+
+    <!-- 右键菜单 -->
+    <div id="contextMenu" class="context-menu" style="display:none;">
+        <div class="context-menu-item" data-action="delete">删除</div>
+        <div class="context-menu-item" data-action="download">下载</div>
+        <div class="context-menu-item" data-action="open">打开</div>
+    </div>
+
+    <!-- 同步面板遮罩 -->
+    <div id="syncOverlay"></div>
+
+    <!-- 同步面板 -->
+    <div id="syncPanel">
+        <div class="panel-header">
+            <h3>🔄 同步设置</h3>
+            <button id="closeSyncPanel">×</button>
+        </div>
+        <div class="sync-config-row">
+            <label>同步目录</label>
+            <input type="text" id="syncRootPath" placeholder="选择同步目录">
+            <button id="btnBrowseSyncDir">浏览</button>
+        </div>
+        <div class="sync-config-row">
+            <label>同步模式</label>
+            <select id="syncMode">
+                <option value="bidirectional">双向同步</option>
+            </select>
+        </div>
+        <div class="sync-actions">
+            <button id="btnStartSync" class="primary">▶ 启动同步</button>
+            <button id="btnStopSync" class="danger">⏹ 停止同步</button>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div id="mainApp">
+        <!-- 凭证栏 -->
+        <div id="credentialBar">
+            <div id="credentialBarHeader">
+                <span>🔐 凭证管理（点击展开更新凭证）</span>
+                <span id="credentialToggleIcon">▼</span>
+            </div>
+            <div id="credentialBarContent">
+                <div style="color:#ccc; font-size:13px; margin-bottom:6px;">
+                    ⚠️ 云盘 Token 过期后请在此更新新的 Bearer Token
+                </div>
+                <input id="newCredentialInput" type="text" placeholder="新的 Bearer Token">
+                <input id="newRefreshTokenInput" type="text" placeholder="Refresh Token（暂不支持）" disabled>
+                <br>
+                <button id="updateCredentialBtn">更新凭证</button>
+                <button id="refreshTokenBtn" disabled title="当前认证方式不支持自动刷新">自动刷新 Token</button>
+                <div id="updateCredentialStatus"></div>
+            </div>
+        </div>
+
+        <!-- 主体：侧边栏 + 内容 -->
+        <div class="app-body">
+            <!-- 侧边栏 -->
+            <div id="sidebar">
+                <button class="sidebar-btn" id="btn-back" title="返回上级">
+                    <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+                <button class="sidebar-btn" id="btn-refresh" title="刷新">
+                    <svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                </button>
+                <button class="sidebar-btn" id="btn-upload" title="上传文件">
+                    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </button>
+                <button class="sidebar-btn" id="btn-new-folder" title="新建文件夹">
+                    <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+                </button>
+
+                <div class="sidebar-divider"></div>
+
+                <!-- 齿轮图标（同步设置） -->
+                <button class="sidebar-btn" id="btn-sync" title="同步设置">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+                    </svg>
+                </button>
+
+                <div class="sidebar-divider"></div>
+
+                <!-- 排除列表切换 -->
+                <button class="sidebar-btn" id="btn-exclude-toggle" title="排除文件夹">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 3h18v18H3z"/>
+                        <line x1="9" y1="9" x2="15" y2="15"/>
+                        <line x1="15" y1="9" x2="9" y2="15"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 排除列表展开面板 -->
+            <div id="excludePanel">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-size:14px; font-weight:bold; color:#aaa;">🚫 排除文件夹</span>
+                    <button id="exclude-close" style="background:none; border:none; color:#666; cursor:pointer; font-size:18px;">✕</button>
+                </div>
+                <div id="excludeList" style="margin-bottom:12px; max-height:300px; overflow-y:auto;">
+                    <!-- 动态渲染 -->
+                </div>
+                <input type="text" id="excludeInput" placeholder="输入文件夹名，按回车添加" style="width:100%; padding:6px 10px; background:#2d2d3d; border:1px solid #444; border-radius:4px; color:#e0e0e0; font-size:13px; box-sizing:border-box;">
+                <div style="margin-top:6px; font-size:12px; color:#666;">支持通配符 *，如 cache/*</div>
+                <div style="margin-top:4px; font-size:12px; color:#555;">以 . 开头的文件夹自动排除</div>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="content-area">
+                <!-- 面包屑 -->
+                <div class="address-bar">
+                    <div id="breadcrumb">根目录</div>
+                </div>
+
+                <!-- 文件列表 -->
+                <div class="file-list-container">
+                    <div class="file-list-header">
+                        <span></span>
+                        <span>文件名</span>
+                        <span>大小</span>
+                        <span>修改时间</span>
+                        <span>操作</span>
+                    </div>
+                    <div class="file-list" id="fileList">
+                        <div class="loading">正在加载...</div>
+                    </div>
+                </div>
+
+                <!-- 传输面板 -->
+                <div class="transfer-panel collapsed" id="transferPanel">
+                    <div class="transfer-header" id="transferHeader">
+                        <span class="transfer-title">传输任务 (0)</span>
+                        <span class="transfer-toggle">▼</span>
+                    </div>
+                    <div class="transfer-content">
+                        <div style="color:#666; text-align:center; padding:10px;">暂无传输任务</div>
+                    </div>
+                </div>
+
+                <!-- 状态栏 -->
+                <div class="status-bar">
+                    <span id="status-left">0 个项目</span>
+                    <span id="status-right">已连接</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+</body>
+</html>

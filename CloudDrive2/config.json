@@ -1,0 +1,8 @@
+{
+  "token": "ory_at_ToVE7B05W6wVuqMBFuy5HAGZPlUsAHjdldkDqwu7m68.Kq1EgKRfY0hXLNsnclMsCsHjoAl8TXYnEVePDcoLprA",
+  "refresh_token": "",
+  "exclude_folders": [
+    "cache",
+    "temp/*"
+  ]
+}

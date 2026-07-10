@@ -1,0 +1,247 @@
+html {
+    background-color: rgba(27, 38, 54, 1);
+    text-align: center;
+    color: white;
+}
+
+body {
+    margin: 0;
+    color: white;
+    font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
+    "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
+    sans-serif;
+}
+
+@font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 400;
+    src: local(""),
+    url("assets/fonts/nunito-v16-latin-regular.woff2") format("woff2");
+}
+
+#app {
+    height: 100vh;
+    text-align: center;
+}
+
+.context-menu {
+    position: fixed;
+    background: #2d2d2d;
+    border-radius: 8px;
+    padding: 6px 0;
+    min-width: 160px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    z-index: 9999;
+    border: 1px solid #444;
+}
+
+.context-menu-item {
+    padding: 8px 20px;
+    color: #e0e0e0;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.15s;
+}
+
+.context-menu-item:hover {
+    background: #3a3a3a;
+}
+
+.context-menu-item.danger:hover {
+    background: #5a1a1a;
+    color: #ff6b6b;
+}
+
+.context-menu-divider {
+    height: 1px;
+    background: #444;
+    margin: 4px 12px;
+}
+
+.file-item.selected {
+    background: rgba(0, 123, 255, 0.15);
+    border-left: 3px solid #007bff;
+}
+.file-item.selected .file-name {
+    color: #007bff;
+}
+
+/* ---- 侧边栏 ---- */
+#sidebar {
+    width: 60px;
+    background: #1e1e2f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+    border-right: 1px solid #333;
+    flex-shrink: 0;
+}
+
+.sidebar-btn {
+    background: none;
+    border: none;
+    color: #aaa;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0;
+    transition: background 0.2s, color 0.2s;
+}
+.sidebar-btn:hover {
+    background: #2a2a3a;
+    color: #fff;
+}
+.sidebar-btn.active {
+    background: #2a2a4a;
+    color: #007bff;
+}
+.sidebar-btn svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* ---- 同步面板 ---- */
+.sync-config-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.sync-config-row label {
+    min-width: 80px;
+    color: #ccc;
+}
+.sync-actions {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0;
+}
+.sync-btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+.sync-btn.primary {
+    background: #007bff;
+    color: #fff;
+}
+.sync-btn.primary:hover {
+    background: #0056b3;
+}
+.sync-btn.danger {
+    background: #dc3545;
+    color: #fff;
+}
+.sync-btn.danger:hover {
+    background: #a71d2a;
+}
+
+/* ---- 传输面板 ---- */
+.transfer-panel.collapsed .transfer-content {
+    display: none;
+}
+.transfer-panel.expanded .transfer-content {
+    display: block;
+}
+.transfer-item {
+    padding: 6px 0;
+    border-bottom: 1px solid #333;
+}
+
+.transfer-section-title {
+    margin-bottom: 10px;
+    font-weight: bold;
+    border-bottom: 1px solid #333;
+    padding-bottom: 5px;
+    text-align: left;
+    color: #aaa; /* 可选 */
+}
+
+#syncStatusDisplay .status-running {
+    color: #28a745;  /* 绿色 */
+}
+#syncStatusDisplay .status-stopped {
+    color: #ffc107;  /* 黄色 */
+}
+
+/* ===== Toast 通知 ===== */
+.toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    z-index: 10001;
+    max-width: 400px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    animation: toastSlideIn 0.3s ease;
+}
+
+.toast-success {
+    background: #010432;
+    color: #ffffff;
+}
+
+.toast-error {
+    background: #022f4a;
+    color: #ffffff;
+}
+
+.toast-warning {
+    background: #022f3d;
+    color: #ffffff;
+}
+
+.toast-info {
+    background: #033e3b;
+    color: #ffffff;
+}
+
+/* 滑入动画 */
+@keyframes toastSlideIn {
+    from {
+        transform: translateX(100px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* 排除面板 */
+#excludePanel {
+    scrollbar-width: thin;
+    scrollbar-color: #444 transparent;
+}
+#excludePanel::-webkit-scrollbar {
+    width: 4px;
+}
+#excludePanel::-webkit-scrollbar-thumb {
+    background: #444;
+    border-radius: 2px;
+}
+
+#excludeList .exclude-del-btn:hover {
+    color: #ff6b6b !important;
+}
+
+/* 当排除面板展开时，侧边栏自动变宽 */
+#sidebar.exclude-open {
+    width: 260px;
+    align-items: stretch;
+    padding: 10px 0;
+}
+
+#excludePanel { display: none; }
+#excludePanel.visible { display: block; }
